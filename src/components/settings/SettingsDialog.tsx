@@ -4,6 +4,7 @@ import {
   IconDarkOutline16,
   IconDataOutline16,
   IconDownloadOutline16,
+  IconEditOutline16,
   IconFollowsystemOutline16,
   IconLightOutline16,
   IconLoadingOutline16,
@@ -19,10 +20,13 @@ import {
 import { useChatStore } from '../../services/chat/store.js'
 import { regionCodes, getRegionName, provinces } from '../../services/location.js'
 import { saveOrShareBlob } from '../../services/native.js'
+import { PROMPT_TEMPLATES } from '../../services/prompts.js'
 import {
   isChineseBrowser,
+  setCustomInstructions,
   setLocale,
   setLocation,
+  setPromptTemplateId,
   setThemePreference,
   setTtsVoice,
   useSettings,
@@ -38,7 +42,8 @@ import { closeSettings, useSettingsDialog, type SettingsSection } from './settin
 import styles from './Settings.module.css'
 
 /**
- * 设置弹窗：分「通用设置」（主题、语言、朗读音色、位置）与「数据管理」（API Key、导入、导出、删除）。
+ * 设置弹窗：分「通用设置」（主题、语言、朗读音色、位置）、「助手」（提示词模板、自定义指令）
+ * 与「数据管理」（API Key、导入、导出、删除）。
  * 桌面端为居中弹窗、左侧导航；移动端为底部弹层、导航横排在内容上方
  */
 export const SettingsDialog = () => {
@@ -52,6 +57,11 @@ const sections: { value: SettingsSection; label: TranslationKey; icon: ReactNode
     value: 'general',
     label: 'settingDialogAsideGeneralOptionLabel',
     icon: <IconSettingsOutline16 />,
+  },
+  {
+    value: 'assistant',
+    label: 'settingDialogAsideAssistantOptionLabel',
+    icon: <IconEditOutline16 />,
   },
   { value: 'data', label: 'settingDialogAsideDataOptionLabel', icon: <IconDataOutline16 /> },
 ]
@@ -106,6 +116,8 @@ const SettingsContent = ({
               <TtsVoiceSetting />
               <LocationSetting />
             </>
+          ) : section === 'assistant' ? (
+            <AssistantSettings />
           ) : (
             <>
               <ApiKeyField editor={apiKeyEditor} />
@@ -315,6 +327,45 @@ const TtsVoiceSetting = () => {
         />
       }
     />
+  )
+}
+
+/** 助手提示词：模板与自定义指令平行二选一；自定义指令非空时替代模板，基础身份始终保留。 */
+const AssistantSettings = () => {
+  const t = useTranslate()
+  const promptTemplateId = useSettings((state) => state.promptTemplateId)
+  const customInstructions = useSettings((state) => state.customInstructions)
+  return (
+    <>
+      <SettingCell
+        label={t('promptTemplateLabel')}
+        status={null}
+        action={
+          <Select
+            ariaLabel={t('promptTemplateLabel')}
+            value={promptTemplateId}
+            options={PROMPT_TEMPLATES.map((template) => ({
+              value: template.id,
+              label: t(template.nameKey),
+            }))}
+            onChange={setPromptTemplateId}
+          />
+        }
+      />
+      <div className={styles.instructions}>
+        <label className={styles.instructionsLabel} htmlFor="custom-instructions">
+          {t('customInstructionsLabel')}
+        </label>
+        <textarea
+          id="custom-instructions"
+          className={styles.instructionsInput}
+          value={customInstructions}
+          placeholder={t('customInstructionsPlaceholder')}
+          rows={4}
+          onChange={(event) => setCustomInstructions(event.target.value)}
+        />
+      </div>
+    </>
   )
 }
 

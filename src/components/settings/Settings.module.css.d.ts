@@ -24,6 +24,9 @@ declare const styles: {
   readonly "themeOptionSelected": string;
   readonly "description": string;
   readonly "error": string;
+  readonly "instructions": string;
+  readonly "instructionsLabel": string;
+  readonly "instructionsInput": string;
   readonly "apiKey": string;
   readonly "apiKeySaved": string;
   readonly "apiKeyInput": string;
