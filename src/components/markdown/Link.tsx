@@ -1,5 +1,6 @@
 import type { Image, Link as LinkNode } from 'mdast'
 import { memo, type ReactNode } from 'react'
+import { isNative, openExternal } from '../../services/native.js'
 
 const sanitizeUrl = (url: string) => {
   // 如果URL没有协议，添加默认的https协议
@@ -39,7 +40,18 @@ export const Link = memo(function Link({
   const href = sanitizeUrl(node.url)
 
   return (
-    <a href={href} title={node.title || undefined} target="_blank" rel="noreferrer">
+    <a
+      href={href}
+      title={node.title || undefined}
+      target="_blank"
+      rel="noreferrer"
+      onClick={(event) => {
+        if (href && isNative()) {
+          event.preventDefault()
+          void openExternal(href)
+        }
+      }}
+    >
       {children}
     </a>
   )
