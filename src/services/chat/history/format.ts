@@ -6,6 +6,8 @@
  * - 可空字段用 null 表示；可选字段允许缺省。
  */
 
+import type { ReasoningEffort } from '../../api/types.js'
+
 /** 2026-11-11T02:33:23.270Z */
 export type Iso8601Utc = string
 
@@ -56,6 +58,8 @@ export type ChatMessage = {
   role: ChatRole
   status: ChatMessageStatus
   thinking_enabled: boolean
+  /** 可选：请求时的思考强度；旧归档缺省。 */
+  reasoning_effort?: ReasoningEffort
   search_enabled: boolean
   /** 沿分支累计的上下文 token */
   accumulated_token_usage: number

@@ -15,6 +15,8 @@ const tsFromJs: Plugin = {
 
 export default defineConfig({
   plugins: [tsFromJs],
+  // rspack 的 DefinePlugin 常量在测试环境不存在，补上与生产默认值一致的 API 地址。
+  define: { __API_ORIGIN__: JSON.stringify('https://api.deepseek.com') },
   test: {
     environment: 'jsdom',
     include: ['src/**/*.test.ts'],

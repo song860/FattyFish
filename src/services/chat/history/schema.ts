@@ -1,3 +1,4 @@
+import type { ReasoningEffort } from '../../api/types.js'
 import { BackupError, fail } from './errors.js'
 import {
   EXPORT_FORMAT_VERSION,
@@ -67,6 +68,10 @@ const oneOf =
 
 const tipStyle = oneOf('INFO', 'WARNING', 'CAUTION')
 const searchStatus = oneOf('WIP', 'FINISHED', 'FAILED')
+
+/** 思考强度只是可选增强：未知值按缺省丢弃，不阻断整份归档导入。 */
+const optionalEffort = (value: unknown): ReasoningEffort | undefined =>
+  value === 'low' || value === 'high' || value === 'max' ? value : undefined
 const toolMetadata = (item: Record<string, unknown>) => ({
   ...('stage_id' in item ? { stage_id: count(item.stage_id) } : {}),
   ...('group_id' in item ? { group_id: count(item.group_id) } : {}),
@@ -199,6 +204,7 @@ const fragment: Read<Fragment | null> = (value) => {
 
 const message: Read<ChatMessage> = (value) => {
   const item = record(value)
+  const effort = 'reasoning_effort' in item ? optionalEffort(item.reasoning_effort) : undefined
   return {
     id: count(item.id),
     parent_id: nullable(count)(item.parent_id),
@@ -213,6 +219,7 @@ const message: Read<ChatMessage> = (value) => {
       'TIMEOUT'
     )(item.status),
     thinking_enabled: boolean(item.thinking_enabled),
+    ...(effort ? { reasoning_effort: effort } : {}),
     search_enabled: boolean(item.search_enabled),
     accumulated_token_usage: count(item.accumulated_token_usage),
     inserted_at: time(item.inserted_at),

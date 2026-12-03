@@ -13,6 +13,7 @@ import {
 } from '../attachments.js'
 import { composeSystemPrompt } from '../prompts.js'
 import { useSettings } from '../settings.js'
+import { resolveEffort, toThinkingConfig } from '../thinking.js'
 import { appendBranch, getVisibleMessages, normalizeSession, selectVersion } from './branches.js'
 import * as db from './db.js'
 import {
@@ -259,15 +260,19 @@ export const bindChatPersistence = () => {
   }
 }
 
-/** 按当前开关创建回复：深度思考对应 thinking，智能搜索控制 deepseek_web_search。 */
-const createReply = (): AssistantMessage => {
-  const { thinking, search } = useSettings.getState()
+/**
+ * 创建回复：深度思考与思考强度按当前开关快照；重新生成时沿用旧回复的开关和强度。
+ * 智能搜索维持原有行为，不使用旧回复快照。
+ */
+const createReply = (previous?: AssistantMessage): AssistantMessage => {
+  const { thinking, search, reasoningEffort } = useSettings.getState()
   return {
     id: createId(),
     role: 'assistant',
     createdAt: Date.now(),
     model: MODEL,
-    thinking,
+    thinking: previous?.thinking ?? thinking,
+    effort: previous?.effort ?? reasoningEffort,
     search,
     prefix: true,
     status: 'pending',
@@ -636,11 +641,12 @@ export const regenerateReply = (sessionId: string, messageId?: string) => {
   const index =
     messageId === undefined ? path.length - 1 : path.findIndex((m) => m.id === messageId)
   const question = path[index - 1]
-  if (question?.role !== 'user' || path[index]?.role !== 'assistant') {
+  const previousReply = path[index]
+  if (question?.role !== 'user' || previousReply?.role !== 'assistant') {
     return
   }
   const history = path.slice(0, index - 1)
-  const reply = createReply()
+  const reply = createReply(previousReply)
   updateSession(sessionId, (s) => ({
     ...appendBranch(s, question.id, [reply]),
     updatedAt: Date.now(),
@@ -713,12 +719,13 @@ export const continueReply = (sessionId: string, messageId: string) => {
   ) {
     return
   }
-  const { thinking, search } = useSettings.getState()
+  const { thinking, search, reasoningEffort } = useSettings.getState()
   const reply: AssistantMessage = {
     ...previous,
     // 未记录请求配置的回复，续写时使用默认模型和当前开关。
     model: previous.model ?? MODEL,
     thinking: previous.thinking ?? thinking,
+    effort: resolveEffort(previous.effort, reasoningEffort),
     search: previous.search ?? search,
     status: 'pending',
     stopReason: undefined,
@@ -1027,7 +1034,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
             model: initial.model ?? MODEL,
             system: composeSystemPrompt({ templateId: promptTemplateId, customInstructions }),
             messages,
-            thinking: { type: initial.thinking ? 'enabled' : 'disabled' },
+            ...toThinkingConfig(initial.thinking ?? false, initial.effort ?? 'high'),
             safety_check: SAFETY_CHECK,
             tools: serverTools(initial.search ?? false),
             ...(titleRequests.has(controller) ? { title: { enabled: true } } : {}),
