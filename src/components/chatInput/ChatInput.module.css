@@ -339,3 +339,14 @@
     cursor: not-allowed;
   }
 }
+
+/* 放在基础规则之后：320px 下开关组与强度选择不挤压右侧发送区 */
+@media not all and (min-width: 768px) {
+  .toggles {
+    gap: 8px;
+  }
+
+  .toggles .effortSelect {
+    padding: 0 22px 0 8px;
+  }
+}

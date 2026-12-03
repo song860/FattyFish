@@ -70,6 +70,23 @@
   opacity: 1;
 }
 
+/* 触屏没有 hover：旧消息的操作按钮常显，避免永远不可见 */
+@media (hover: none) {
+  .actions {
+    opacity: 1;
+  }
+
+  .bottom {
+    height: auto;
+    min-height: 28px;
+  }
+
+  .actions button {
+    width: 40px;
+    height: 40px;
+  }
+}
+
 .editor {
   width: 100%;
   box-sizing: border-box;

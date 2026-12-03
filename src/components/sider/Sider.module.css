@@ -210,6 +210,11 @@
   width: 300px;
   max-width: calc(100vw - 48px);
 
+  .top {
+    height: calc(48px + env(safe-area-inset-top));
+    padding-top: calc(15px + env(safe-area-inset-top));
+  }
+
   .listWrap {
     margin-top: 16px;
   }
@@ -222,7 +227,7 @@
 
   .bottom {
     height: auto;
-    padding: 12px 0;
+    padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
   }
 
   .settings {

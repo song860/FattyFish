@@ -4,6 +4,7 @@ declare const styles: {
   readonly "navigation": string;
   readonly "navItem": string;
   readonly "navItemActive": string;
+  readonly "navLabel": string;
   readonly "content": string;
   readonly "cell": string;
   readonly "row": string;
