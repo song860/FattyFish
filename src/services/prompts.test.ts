@@ -43,6 +43,15 @@ describe('prompts', () => {
     expect(text).not.toContain('## 用户自定义指令')
   })
 
+  it('uses custom instructions instead of the template', () => {
+    const text = composeSystemPrompt({
+      templateId: 'academic',
+      customInstructions: '回答尽量短。',
+    })
+    expect(text).not.toContain('academic terminology')
+    expect(text.trim().endsWith('回答尽量短。')).toBe(true)
+  })
+
   it('falls back to general for unknown template ids', () => {
     expect(getPromptTemplate('removed-template').id).toBe('general')
   })

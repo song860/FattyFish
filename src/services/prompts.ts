@@ -75,10 +75,12 @@ export const composeSystemPrompt = (input: {
   templateId: string
   customInstructions: string
 }): string => {
-  const parts = [BASE_SYSTEM_PROMPT, getPromptTemplate(input.templateId).content]
   const customInstructions = input.customInstructions.trim()
+  const parts = [BASE_SYSTEM_PROMPT]
   if (customInstructions) {
     parts.push(`## 用户自定义指令\n${customInstructions}`)
+  } else {
+    parts.push(getPromptTemplate(input.templateId).content)
   }
   return parts.join('\n\n')
 }
