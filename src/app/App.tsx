@@ -1,5 +1,7 @@
 import { useEffect } from 'react'
+import { App as CapacitorApp } from '@capacitor/app'
 import { useTranslate } from '../i18n/index.js'
+import { isNative } from '../services/native.js'
 import { useSettings } from '../services/settings.js'
 import { useIsMobile, useMobileViewport, usePreventPageScroll } from './viewport.js'
 import {
@@ -71,6 +73,29 @@ export const App = () => {
     void initChat()
     // 首次打开先在设置里输入 API Key
     ensureApiKey()
+  }, [])
+
+  // Android 返回键：先关弹窗，其次回退历史，最后最小化（完整处理在 Task 10）
+  useEffect(() => {
+    if (!isNative()) {
+      return
+    }
+    const listener = CapacitorApp.addListener('backButton', ({ canGoBack }) => {
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+        return
+      }
+      if (canGoBack) {
+        window.history.back()
+        return
+      }
+      closeSearchPanel()
+      closeMobileSider()
+      void CapacitorApp.minimizeApp()
+    })
+    return () => {
+      void listener.then((handle) => handle.remove())
+    }
   }, [])
 
   return (

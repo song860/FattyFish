@@ -67,5 +67,12 @@ export const setupTheme = () => {
     window.addEventListener('load', syncPageBackground, { once: true })
   }
   query.addEventListener('change', syncTheme)
+  // 部分 WebView 在系统切换深浅色时不派发 prefers-color-scheme 变化，回到前台时主动重算
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      syncTheme()
+    }
+  })
+  window.addEventListener('focus', syncTheme)
   useSettings.subscribe(syncTheme)
 }
