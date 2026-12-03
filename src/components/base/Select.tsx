@@ -18,6 +18,7 @@ export const Select = <T extends string>({
   placeholder,
   ariaLabel,
   className,
+  arrowClassName,
   disabled = false,
 }: {
   value: T
@@ -26,6 +27,7 @@ export const Select = <T extends string>({
   placeholder?: string
   ariaLabel?: string
   className?: string
+  arrowClassName?: string
   disabled?: boolean
 }) => {
   const [open, setOpen] = useState(false)
@@ -55,7 +57,7 @@ export const Select = <T extends string>({
         ) : (
           <span className={styles.placeholder}>{placeholder}</span>
         )}
-        <span className={styles.arrow}>
+        <span className={clsx(styles.arrow, arrowClassName)}>
           <IconChevronDownOutline14 />
         </span>
       </button>

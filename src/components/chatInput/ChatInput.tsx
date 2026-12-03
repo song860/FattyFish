@@ -231,6 +231,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
           {thinking ? (
             <Select
               className={styles.effortSelect}
+              arrowClassName={styles.effortArrow}
               value={reasoningEffort}
               options={effortOptions}
               onChange={setReasoningEffort}
