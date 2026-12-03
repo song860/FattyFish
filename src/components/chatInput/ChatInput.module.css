@@ -255,6 +255,15 @@
   display: none;
 }
 
+/* 思考强度选择器：与开关同高，收紧内边距，窄屏下不挤占右侧发送区 */
+.toggles .effortSelect {
+  min-width: auto;
+  height: 34px;
+  padding: 0 26px 0 10px;
+  font-size: 13px;
+  line-height: 20px;
+}
+
 .toggle {
   display: inline-flex;
   flex-shrink: 0;

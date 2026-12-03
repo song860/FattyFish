@@ -7,7 +7,14 @@ import {
   IconStopFill16,
   IconThinkOutline14,
 } from '../base/icons.js'
-import { setSearch, setThinking, useSettings } from '../../services/settings.js'
+import { Select, type SelectOption } from '../base/Select.js'
+import {
+  setReasoningEffort,
+  setSearch,
+  setThinking,
+  useSettings,
+} from '../../services/settings.js'
+import type { ReasoningEffort } from '../../services/api/types.js'
 import { useIsMobile } from '../../app/viewport.js'
 import { sendMessage, stopReply, useChatStore } from '../../services/chat/store.js'
 import {
@@ -50,6 +57,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
     (state) => sessionId !== null && Object.hasOwn(state.streaming, sessionId)
   )
   const thinking = useSettings((state) => state.thinking)
+  const reasoningEffort = useSettings((state) => state.reasoningEffort)
   const importingHistory = useChatStore((state) => state.importingHistory)
   const isMobile = useIsMobile()
   const search = useSettings((state) => state.search)
@@ -72,7 +80,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
     const observer = new ResizeObserver(updateLabels)
     observer.observe(toggles)
     return () => observer.disconnect()
-  }, [t])
+  }, [t, thinking])
 
   const acceptFiles = (files: File[]) => {
     if (files.length === 0 || useChatStore.getState().importingHistory || !ensureApiKey()) {
@@ -100,6 +108,12 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
     [sessionId]
   )
   const dragging = useFileDrop(acceptFiles)
+
+  const effortOptions: SelectOption<ReasoningEffort>[] = [
+    { value: 'low', label: t('reasoningEffortLow') },
+    { value: 'high', label: t('reasoningEffortHigh') },
+    { value: 'max', label: t('reasoningEffortMax') },
+  ]
 
   /** 转写结果插入到光标处，并把光标移到插入内容之后 */
   const voice = useVoiceInput((transcript) => {
@@ -214,6 +228,15 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
               <span className={styles.toggleLabel}>{t('thinkingSwitch')}</span>
             </button>
           </Tooltip>
+          {thinking ? (
+            <Select
+              className={styles.effortSelect}
+              value={reasoningEffort}
+              options={effortOptions}
+              onChange={setReasoningEffort}
+              ariaLabel={t('reasoningEffortLabel')}
+            />
+          ) : null}
           <Tooltip content={t('deactivatedSearchTooltip')}>
             <button
               type="button"
