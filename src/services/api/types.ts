@@ -172,11 +172,15 @@ export type DeepseekReadUrlTool = {
   name: 'deepseek_read_url'
 }
 
+/** 思考深度；none/minimal/xhigh/ultra 等由服务端归一化，本应用只用三档 */
+export type ReasoningEffort = 'low' | 'high' | 'max'
+
 export type CreateMessageRequest = {
   model: ChatModel
   system: string
   messages: MessageParam[]
-  thinking: { type: 'enabled' | 'disabled' }
+  thinking: { type: 'enabled' | 'disabled' | 'adaptive' }
+  output_config?: { effort?: ReasoningEffort }
   tools: (DeepseekWebSearchTool | DeepseekReadUrlTool)[]
   safety_check: { level: 'high' }
   title?: { enabled: boolean }
