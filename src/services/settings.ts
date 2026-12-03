@@ -1,13 +1,19 @@
 import { create } from 'zustand'
+import type { ReasoningEffort } from './api/types.js'
 import type { TtsVoice } from './api/speech.js'
 import { normalizeLocation, type UserLocation } from './location.js'
+import {
+  DEFAULT_PROMPT_TEMPLATE_ID,
+  getPromptTemplate,
+  type PromptTemplateId,
+} from './prompts.js'
 
 export type Locale = 'zh-CN' | 'en-US'
 
 /** 主题偏好；默认跟随系统 */
 export type ThemePreference = 'light' | 'dark' | 'system'
 
-/** 本机设置，存 localStorage：API Key、语言、主题、位置、朗读音色、深度思考与智能搜索开关、侧边栏收起状态 */
+/** 本机设置，存 localStorage：API Key、语言、主题、位置、朗读音色、深度思考与智能搜索开关、侧边栏收起状态、提示词模板与思考强度 */
 type Settings = {
   apiKey: string | null
   locale: Locale
@@ -17,6 +23,9 @@ type Settings = {
   thinking: boolean
   search: boolean
   siderCollapsed: boolean
+  promptTemplateId: PromptTemplateId
+  customInstructions: string
+  reasoningEffort: ReasoningEffort
 }
 
 const KEYS = {
@@ -28,6 +37,9 @@ const KEYS = {
   thinking: 'chat-demo:thinking',
   search: 'chat-demo:search',
   siderCollapsed: 'chat-demo:sider-collapsed',
+  promptTemplate: 'chat-demo:prompt-template',
+  customInstructions: 'chat-demo:custom-instructions',
+  reasoningEffort: 'chat-demo:reasoning-effort',
 } as const
 
 const read = (key: string) => {
@@ -87,6 +99,18 @@ const initialThemePreference = (): ThemePreference => {
 /** 未保存过时使用服务端默认音色 stella（海星） */
 const initialTtsVoice = (): TtsVoice => (read(KEYS.ttsVoice) === 'tide' ? 'tide' : 'stella')
 
+/** 未知或已删除的模板 id 回退到 general */
+const initialPromptTemplateId = (): PromptTemplateId =>
+  getPromptTemplate(read(KEYS.promptTemplate) ?? DEFAULT_PROMPT_TEMPLATE_ID).id
+
+const isReasoningEffort = (value: string | null): value is ReasoningEffort =>
+  value === 'low' || value === 'high' || value === 'max'
+
+const initialReasoningEffort = (): ReasoningEffort => {
+  const saved = read(KEYS.reasoningEffort)
+  return isReasoningEffort(saved) ? saved : 'high'
+}
+
 export const useSettings = create<Settings>(() => ({
   apiKey: read(KEYS.apiKey),
   locale: initialLocale(),
@@ -96,6 +120,9 @@ export const useSettings = create<Settings>(() => ({
   thinking: read(KEYS.thinking) === 'true',
   search: read(KEYS.search) === 'true',
   siderCollapsed: read(KEYS.siderCollapsed) === 'true',
+  promptTemplateId: initialPromptTemplateId(),
+  customInstructions: read(KEYS.customInstructions) ?? '',
+  reasoningEffort: initialReasoningEffort(),
 }))
 
 export const setLocale = (locale: Locale) => {
@@ -137,4 +164,19 @@ export const setSearch = (search: boolean) => {
 export const setSiderCollapsed = (siderCollapsed: boolean) => {
   write(KEYS.siderCollapsed, String(siderCollapsed))
   useSettings.setState({ siderCollapsed })
+}
+
+export const setPromptTemplateId = (promptTemplateId: PromptTemplateId) => {
+  write(KEYS.promptTemplate, promptTemplateId)
+  useSettings.setState({ promptTemplateId })
+}
+
+export const setCustomInstructions = (customInstructions: string) => {
+  write(KEYS.customInstructions, customInstructions)
+  useSettings.setState({ customInstructions })
+}
+
+export const setReasoningEffort = (reasoningEffort: ReasoningEffort) => {
+  write(KEYS.reasoningEffort, reasoningEffort)
+  useSettings.setState({ reasoningEffort })
 }
