@@ -37,7 +37,11 @@ export const Link = memo(function Link({
 
   // URL 解析失败时 href 为空，链接文字仍可显示。
   const href = sanitizeUrl(node.url)
+  if (!href) {
+    return children
+  }
 
+  // 原生 WebView 中 target="_blank" 交给系统浏览器打开；Browser.open 在华为机不生效
   return (
     <a href={href} title={node.title || undefined} target="_blank" rel="noreferrer">
       {children}
@@ -48,6 +52,9 @@ export const Link = memo(function Link({
 /** Markdown 图片显示为指向图片地址的链接 */
 export function ImageAsLink({ node }: { node: Image }) {
   const url = sanitizeUrl(node.url)
+  if (!url) {
+    return <>{node.url}</>
+  }
   return (
     <a href={url} title={node.title ?? ''} target="_blank" rel="noreferrer">
       {url}

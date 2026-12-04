@@ -4,12 +4,10 @@ import { createPortal } from 'react-dom'
 import { useTranslate } from '../../i18n/index.js'
 import { IconCloseOutline16 } from './icons.js'
 import { IconButton } from './IconButton.js'
+import { pushOverlay } from './overlayStack.js'
 import styles from './Modal.module.css'
 
-/** 当前打开的弹窗，后打开的在末尾；叠放时 Esc 只关闭最上层 */
-const openModals: object[] = []
-
-/** 遮罩 + 居中卡片，Esc / 点遮罩关闭 */
+/** 遮罩 + 居中卡片，Esc / 点遮罩关闭；返回键经浮层栈只关闭最上层 */
 export const Modal = ({
   title,
   children,
@@ -34,16 +32,16 @@ export const Modal = ({
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
   useEffect(() => {
-    const token = {}
-    openModals.push(token)
+    // 叠放时 Esc 与返回键都只关闭最上层
+    const overlay = pushOverlay(() => onCloseRef.current())
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && openModals.at(-1) === token) {
+      if (event.key === 'Escape' && overlay.isTop()) {
         onCloseRef.current()
       }
     }
     document.addEventListener('keydown', onKeyDown)
     return () => {
-      openModals.splice(openModals.indexOf(token), 1)
+      overlay.remove()
       document.removeEventListener('keydown', onKeyDown)
     }
   }, [])

@@ -1,4 +1,3 @@
-import { Browser } from '@capacitor/browser'
 import { Capacitor } from '@capacitor/core'
 import { Directory, Filesystem } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
@@ -30,7 +29,7 @@ const downloadBlob = (blob: Blob, fileName: string) => {
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }
 
-/** Web 直接下载；原生写入缓存目录后调起系统分享。 */
+/** Web 直接下载；原生写入缓存目录后调起系统分享。失败时抛出，由调用方提示。 */
 export async function saveOrShareBlob(blob: Blob, fileName: string): Promise<void> {
   if (!isNative()) {
     downloadBlob(blob, fileName)
@@ -43,14 +42,6 @@ export async function saveOrShareBlob(blob: Blob, fileName: string): Promise<voi
     data,
     directory: Directory.Cache,
   })
+  // files 传本地文件 uri；url 只能分享文本链接
   await Share.share({ files: [uri], title: fileName })
-}
-
-/** 原生用系统浏览器打开；Web 打开新窗口。 */
-export async function openExternal(url: string): Promise<void> {
-  if (isNative()) {
-    await Browser.open({ url })
-    return
-  }
-  window.open(url, '_blank', 'noopener,noreferrer')
 }

@@ -12,7 +12,7 @@ import {
   useChatStore,
 } from '../services/chat/store.js'
 import { SearchPanel } from '../components/search/SearchPanel.js'
-import { closeSearchPanel } from '../components/search/searchPanelState.js'
+import { closeSearchPanel, useSearchPanel } from '../components/search/searchPanelState.js'
 import { SessionView } from '../components/session/SessionView.js'
 import { MobileHeader } from '../components/session/MobileHeader.js'
 import { Welcome } from '../components/session/Welcome.js'
@@ -24,7 +24,8 @@ import { onUploadNotice } from '../services/attachments.js'
 import { Button } from '../components/base/Button.js'
 import { stopReadAloud } from '../services/speech/readAloud.js'
 import { CollapsedSider } from '../components/sider/CollapsedSider.js'
-import { closeMobileSider } from '../components/sider/mobileSiderState.js'
+import { closeMobileSider, useMobileSider } from '../components/sider/mobileSiderState.js'
+import { closeTopOverlay } from '../components/base/overlayStack.js'
 import { MobileSider, Sider } from '../components/sider/Sider.js'
 import styles from './App.module.css'
 
@@ -75,22 +76,28 @@ export const App = () => {
     ensureApiKey()
   }, [])
 
-  // Android 返回键：先关弹窗，其次回退历史，最后最小化（完整处理在 Task 10）
+  // Android 返回键：一次只关一层浮层，全部关闭后才回退页面或最小化
   useEffect(() => {
     if (!isNative()) {
       return
     }
     const listener = CapacitorApp.addListener('backButton', ({ canGoBack }) => {
-      if (document.querySelector('[role="dialog"][aria-modal="true"]')) {
-        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      // 下拉框、确认弹窗、设置弹窗都登记在浮层栈里，按打开顺序逐个关闭
+      if (closeTopOverlay()) {
+        return
+      }
+      if (useSearchPanel.getState().entry !== null) {
+        closeSearchPanel()
+        return
+      }
+      if (useMobileSider.getState().open) {
+        closeMobileSider()
         return
       }
       if (canGoBack) {
         window.history.back()
         return
       }
-      closeSearchPanel()
-      closeMobileSider()
       void CapacitorApp.minimizeApp()
     })
     return () => {

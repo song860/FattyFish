@@ -7,6 +7,7 @@ import {
   type MutableRefObject,
   type RefObject,
 } from 'react'
+import { pushOverlay } from './overlayStack.js'
 
 /** 浮层与视口边缘的最小间距 */
 export const VIEWPORT_PADDING = 8
@@ -215,6 +216,8 @@ export const useDismiss = (
     if (!open) {
       return
     }
+    // 打开期间占用浮层栈，返回键先关下拉框再关外层弹窗
+    const overlay = pushOverlay(() => onDismissRef.current())
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as Node
       const inside = refsRef.current.some((ref) => ref.current?.contains(target))
@@ -234,6 +237,7 @@ export const useDismiss = (
     document.addEventListener('pointerdown', onPointerDown)
     document.addEventListener('keydown', onKeyDown, captureEscape)
     return () => {
+      overlay.remove()
       document.removeEventListener('pointerdown', onPointerDown)
       document.removeEventListener('keydown', onKeyDown, captureEscape)
     }
