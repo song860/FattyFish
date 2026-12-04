@@ -1,4 +1,4 @@
-package com.example.fattyfish;
+package io.github.song860.fattyfish;
 
 import com.getcapacitor.BridgeActivity;
 
