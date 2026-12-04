@@ -369,7 +369,7 @@ const AssistantSettings = () => {
   )
 }
 
-/** 覆盖导入的二次确认，叠在设置弹窗上 */
+/** 追加导入的二次确认，叠在设置弹窗上 */
 const ImportConfirm = ({
   historyImport,
 }: {
@@ -386,7 +386,7 @@ const ImportConfirm = ({
           <Button variant="outlined" size="m" autoFocus onClick={historyImport.cancel}>
             {t('cancel')}
           </Button>
-          <Button variant="dangerOutlined" size="m" onClick={() => void historyImport.confirm()}>
+          <Button variant="primary" size="m" onClick={() => void historyImport.confirm()}>
             {t('historyImportConfirm')}
           </Button>
         </>
@@ -491,7 +491,7 @@ const SettingCell = ({
   )
 }
 
-/** 选文件后先提示覆盖；确认后才检查文件并执行导入，任何错误都提示导入失败。 */
+/** 选文件后先提示确认；确认后才检查文件并执行导入，任何错误都提示导入失败。 */
 const useHistoryImport = () => {
   const [file, setFile] = useState<File | null>(null)
   const [progress, setProgress] = useState<{ processed: number; total?: number } | null>(null)
@@ -534,7 +534,7 @@ const useHistoryImport = () => {
   }
 }
 
-/** 导入 = 覆盖：用选中文件替换本地全部会话与附件。 */
+/** 导入 = 追加副本：把选中文件中的会话作为副本加入列表，已有会话与附件保留。 */
 const ImportHistory = ({
   historyImport,
   disabled,

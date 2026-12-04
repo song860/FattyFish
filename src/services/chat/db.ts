@@ -1,4 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
+import { createId } from '../../utils/id.js'
+import { createAttachmentIdMapper, remapSession } from './history/remap.js'
 import { toSessionSummary, type Session, type SessionSummary } from './types.js'
 
 /** IndexedDB 存储结构版本；新增或调整存储、索引时递增。 */
@@ -25,7 +27,7 @@ interface ChatDB extends DBSchema {
   files: { key: string; value: StoredFile }
   /**
    * 历史导入的暂存：导入过程中会话与原件只写入这两个存储，`sessions` / `files` 保持不变；
-   * 全部校验通过后在一个事务中替换正式数据并清空暂存，失败时只清空暂存。
+   * 全部校验通过后在一个事务中替换或追加到正式数据并清空暂存，失败时只清空暂存。
    */
   sessionsStaging: { key: string; value: Session }
   filesStaging: { key: string; value: StoredFile }
@@ -262,6 +264,53 @@ export const commitStaging = async (): Promise<SessionSummary[]> => {
   }
   await Promise.all([move('sessionsStaging', 'sessions'), move('filesStaging', 'files'), tx.done])
   // 直接返回本次提交的列表，调用方无需在替换成功后再发起可能失败的读取。
+  return summaries
+}
+
+/**
+ * 追加导入：同一事务中为暂存会话和附件分配新的本地 ID 后写入正式存储，
+ * 摘要由重映射后的会话生成，成功后清空暂存；键冲突或失败时整批回滚。
+ */
+export const appendStaging = async (): Promise<SessionSummary[]> => {
+  const summaries: SessionSummary[] = []
+  const tx = (await getDB()).transaction(
+    ['sessions', 'sessionSummaries', 'files', 'sessionsStaging', 'filesStaging'],
+    'readwrite'
+  )
+  try {
+    const attachmentId = createAttachmentIdMapper(createId)
+    for (
+      let cursor = await tx.objectStore('sessionsStaging').openCursor();
+      cursor;
+      cursor = await cursor.continue()
+    ) {
+      const session = remapSession(cursor.value, createId(), attachmentId)
+      await tx.objectStore('sessions').add(session)
+      const summary = storedSummary(session)
+      await tx.objectStore('sessionSummaries').add(summary)
+      summaries.push(toSessionSummary(summary))
+    }
+    for (
+      let cursor = await tx.objectStore('filesStaging').openCursor();
+      cursor;
+      cursor = await cursor.continue()
+    ) {
+      await tx.objectStore('files').add({
+        id: attachmentId(cursor.value.id),
+        blob: cursor.value.blob,
+      })
+    }
+    await tx.objectStore('sessionsStaging').clear()
+    await tx.objectStore('filesStaging').clear()
+  } catch (error) {
+    // 同步抛出的错误不会让事务自动回滚，需显式中止，避免只写入半批记录。
+    abortTransaction(tx)
+    // 中止后 tx.done 以 AbortError 拒绝；这里消费它，避免未处理的拒绝掩盖原始错误。
+    await tx.done.catch(() => {})
+    throw error
+  }
+  await tx.done
+  // 只返回本批新增的摘要；调用方据此合并列表。
   return summaries
 }
 

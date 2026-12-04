@@ -451,6 +451,43 @@ export const replaceHistory = async (write: () => Promise<void>): Promise<number
   }
 }
 
+/**
+ * 追加导入历史：写入暂存后把新摘要合并进当前列表。
+ * 保留当前会话、草稿、详情缓存与待保存数据；失败时只清理暂存。
+ */
+export const appendHistory = async (write: () => Promise<void>): Promise<number> => {
+  if (get().importingHistory) {
+    throw new Error('History operation is already in progress')
+  }
+  set({ importingHistory: true })
+  try {
+    for (const controller of Object.values(get().streaming)) {
+      controller.abort()
+    }
+    await Promise.all(deletionTasks)
+    await waitForIdle()
+    // 列表仍在初始化时先等它完成，避免初始化结果覆盖合并后的列表。
+    await initChat()
+    if (!get().ready) {
+      throw new Error('Local history is not available')
+    }
+    await db.clearStaging()
+    let summaries: SessionSummary[]
+    try {
+      await write()
+      summaries = await db.appendStaging()
+    } catch (error) {
+      await db.clearStaging().catch(db.reportStorageError('clear unfinished history import'))
+      throw error
+    }
+    set((state) => ({ sessions: sortSessions([...state.sessions, ...summaries]) }))
+    return summaries.length
+  } finally {
+    set({ importingHistory: false })
+    retrySaveSessions()
+  }
+}
+
 export const newChat = () => {
   if (!get().importingHistory) {
     set({ activeId: null })
