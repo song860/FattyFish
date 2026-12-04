@@ -7,6 +7,7 @@ import { IconPhotoErrorFill20, IconRefreshOutline16 } from '../base/icons.js'
 import { Tooltip } from '../base/Tooltip.js'
 import { FileCard } from '../files/FileCard.js'
 import { useFileView } from '../files/useFileView.js'
+import { openImagePreview } from './imagePreviewState.js'
 import styles from './MessageFile.module.css'
 
 /** 历史或失效附件的补传状态：只在还没有 serverId 时显示 */
@@ -112,9 +113,27 @@ export const MessageFile = ({
       )
     }
 
-    // 正常态：链接到原件
+    // 正常态：应用内预览；带修饰键时保留链接本身（Web 可新标签打开原件）
     return link ? (
-      <a className={clsx(styles.image, styles.imageThumb)} {...link} title={file.name}>
+      <a
+        className={clsx(styles.image, styles.imageThumb)}
+        {...link}
+        title={file.name}
+        onClick={(event) => {
+          if (
+            !url ||
+            event.button !== 0 ||
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey
+          ) {
+            return
+          }
+          event.preventDefault()
+          openImagePreview(url, file.name)
+        }}
+      >
         {preview}
       </a>
     ) : (
