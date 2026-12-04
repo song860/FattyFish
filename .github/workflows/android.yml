@@ -3,6 +3,7 @@ name: Android
 on:
   push:
     branches: [main]
+    tags: ['v*']
   workflow_dispatch:
 
 concurrency:
@@ -11,6 +12,10 @@ concurrency:
 
 permissions:
   contents: read
+
+env:
+  VERSION_CODE: ${{ github.run_number }}
+  VERSION_NAME: ${{ github.ref_type == 'tag' && github.ref_name || format('0.1.{0}', github.run_number) }}
 
 jobs:
   build:
@@ -38,21 +43,88 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
 
+      - name: Check signing secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_BASE64"
+          test -n "$KEYSTORE_PASSWORD"
+          test -n "$KEY_ALIAS"
+          test -n "$KEY_PASSWORD"
+
       - run: pnpm install --frozen-lockfile
       - run: pnpm type
       - run: pnpm lint
-      - run: pnpm exec vitest run --passWithNoTests
+      - run: pnpm test
       - run: pnpm build
       - run: npx cap sync android
 
-      - name: Build debug APK
+      - name: Build signed APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > android/app/release.keystore
           chmod +x android/gradlew
-          cd android && ./gradlew assembleDebug
+          cd android && ./gradlew assembleRelease
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n1)
+          "$APKSIGNER" verify --print-certs app/build/outputs/apk/release/app-release.apk | tee /tmp/certs.txt
+          CERT=$(sed -n 's/.*certificate SHA-256 digest: //p' /tmp/certs.txt | head -n1 | tr 'A-F' 'a-f')
+          EXPECTED=$(tr -d '[:space:]' < expected-cert-sha256.txt | tr 'A-F' 'a-f')
+          test -n "$CERT" && test "$CERT" = "$EXPECTED"
 
       - uses: actions/upload-artifact@v7
         with:
-          name: fattyfish-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: fattyfish-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
           retention-days: 14
           if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: fattyfish-release-apk
+          path: release
+
+      - name: Write release notes
+        run: |
+          PREV=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)
+          if [ -n "$PREV" ]; then
+            CHANGES=$(git log --pretty=format:'- %s (%h)' "$PREV..HEAD")
+          else
+            CHANGES=$(git log --pretty=format:'- %s (%h)')
+          fi
+          {
+            echo "FattyFish $VERSION_NAME"
+            echo
+            echo "- versionCode: $VERSION_CODE"
+            echo "- versionName: $VERSION_NAME"
+            echo "- APK: app-release.apk"
+            echo
+            echo "## Changes"
+            echo
+            echo "$CHANGES"
+          } > release-notes.md
+
+      - uses: softprops/action-gh-release@v3
+        with:
+          name: FattyFish ${{ env.VERSION_NAME }}
+          tag_name: ${{ github.ref_name }}
+          files: release/app-release.apk
+          body_path: release-notes.md
