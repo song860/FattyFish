@@ -156,6 +156,13 @@
   transition: opacity var(--ds-transition-duration) var(--ds-ease-in-out);
 }
 
+/* 触屏没有 hover，删除按钮常显 */
+@media (hover: none) {
+  .attachment .remove {
+    opacity: 1;
+  }
+}
+
 /* 不可重试时删除按钮常显，提示需要先删除 */
 .invalidRemove {
   opacity: 1;
