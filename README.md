@@ -4,8 +4,8 @@ A lightweight chat client built on the DeepSeek API, packaged for Android with C
 
 ## Features
 
-- Six selectable system-prompt templates (general, academic, warm, concise, writing, role play), plus free-form custom instructions appended after the selected template.
-- Adjustable thinking effort (low / high / maximum), applied per request and preserved per reply.
+- Six selectable system-prompt templates (general, academic, warm, concise, writing, role play), plus free-form custom instructions that replace the selected template. The base identity prompt is always kept.
+- A deep-thinking toggle with adjustable effort (low / high / maximum); each reply keeps the thinking settings it was generated with.
 - Multiple conversations with automatic titles, message editing, regeneration and branching.
 - Streaming replies, attachments, voice input and read-aloud.
 - Markdown, syntax highlighting, KaTeX math and Mermaid diagrams.
@@ -29,6 +29,10 @@ pnpm build
 ```
 
 The output is written to `dist/`. The Android app is packaged from `dist/` with Capacitor, and APK builds are produced by GitHub Actions.
+
+## Install (Android)
+
+Android 7.0 or newer is required. Download `app-release.apk` from the latest release and open it on the device. Android asks for permission to install apps from unknown sources; the permission applies to the app (browser or file manager) that opens the APK.
 
 ## Commands
 
