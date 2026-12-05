@@ -1,5 +1,7 @@
 # FattyFish
 
+English | [简体中文](README.zh-CN.md)
+
 A lightweight chat client built on the DeepSeek API, packaged for Android with Capacitor. The browser talks to the API service directly; there is no application backend.
 
 ## Features
@@ -33,6 +35,8 @@ The output is written to `dist/`. The Android app is packaged from `dist/` with 
 ## Install (Android)
 
 Android 7.0 or newer is required. Download `app-release.apk` from the latest release and open it on the device. Android asks for permission to install apps from unknown sources; the permission applies to the app (browser or file manager) that opens the APK.
+
+On first launch, open Settings and enter your DeepSeek API key.
 
 ## Commands
 

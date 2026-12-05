@@ -36,6 +36,8 @@ pnpm build
 
 需要 Android 7.0 或更高版本。从最新 Release 下载 `app-release.apk`，在手机上打开安装。系统会要求允许安装未知来源应用；该权限只授予打开 APK 的应用（浏览器或文件管理器）。
 
+首次启动后打开设置，填入 DeepSeek API Key。
+
 ## 命令
 
 | 命令           | 用途                |
