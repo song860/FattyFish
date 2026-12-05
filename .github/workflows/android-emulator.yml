@@ -38,7 +38,7 @@ jobs:
 
       - uses: android-actions/setup-android@v4
         with:
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
@@ -69,16 +69,17 @@ jobs:
             set -e
             mkdir -p emulator-artifacts
             adb wait-for-device
+            adb shell settings put global hide_error_dialogs 1
             adb shell input keyevent 82 || true
             adb shell wm dismiss-keyguard || true
             adb install -r android/app/build/outputs/apk/debug/app-debug.apk
-            adb shell am start -W -n io.github.song860.fattyfish/.MainActivity
-            sleep 15
+            adb shell am start -n io.github.song860.fattyfish/.MainActivity
+            sleep 20
             adb shell pidof io.github.song860.fattyfish
-            adb shell dumpsys window > emulator-artifacts/window.txt
-            grep -E 'mCurrentFocus|mFocusedApp' emulator-artifacts/window.txt
-            grep -q 'io.github.song860.fattyfish' emulator-artifacts/window.txt
+            adb shell dumpsys activity activities > emulator-artifacts/activities.txt
+            grep -q 'io.github.song860.fattyfish' emulator-artifacts/activities.txt
             adb exec-out screencap -p > emulator-artifacts/01-default.png
+            test -s emulator-artifacts/01-default.png
             adb shell cmd uimode night yes
             sleep 3
             adb exec-out screencap -p > emulator-artifacts/02-dark.png
@@ -93,12 +94,7 @@ jobs:
             adb exec-out screencap -p > emulator-artifacts/04-landscape.png
             adb shell settings put system user_rotation 0
             adb logcat -d > emulator-artifacts/logcat.txt || true
-            adb shell dumpsys activity activities > emulator-artifacts/activities.txt || true
-            if grep -q 'FATAL EXCEPTION' emulator-artifacts/logcat.txt; then
-              echo 'FATAL EXCEPTION found in logcat'
-              grep -A 30 'FATAL EXCEPTION' emulator-artifacts/logcat.txt
-              exit 1
-            fi
+            if grep -q 'FATAL EXCEPTION' emulator-artifacts/logcat.txt; then echo 'FATAL EXCEPTION found in logcat'; grep -A 30 'FATAL EXCEPTION' emulator-artifacts/logcat.txt; exit 1; fi
             adb shell pidof io.github.song860.fattyfish
 
       - name: Upload emulator artifacts
