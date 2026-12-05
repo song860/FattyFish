@@ -91,7 +91,7 @@ jobs:
             adb shell settings put system font_scale 1.0
             adb shell settings put system accelerometer_rotation 0
             adb shell settings put system user_rotation 1
-            sleep 5
+            sleep 12
             adb exec-out screencap -p > emulator-artifacts/04-landscape.png
             adb shell settings put system user_rotation 0
             adb logcat -d > emulator-artifacts/logcat.txt || true
